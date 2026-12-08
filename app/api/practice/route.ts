@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
+import { sendAlimtalk } from "@/lib/kakao";
 
 export const maxDuration = 90;
 
@@ -171,6 +172,11 @@ export async function POST(request: NextRequest) {
     } catch (syncErr) {
       console.error("[practice_applicants] 동기화 실패(신청은 유지):", syncErr);
     }
+
+    // 신청자에게 접수 알림톡 (템플릿은 Vercel env ALIGO_TEMPLATE_CODE / ALIGO_TEMPLATE_MESSAGE).
+    // 실패해도 신청 저장은 이미 끝났으므로 응답은 그대로 성공.
+    const kakao = await sendAlimtalk({ contact: String(contact) });
+    if (!kakao.success) console.error("[practice] 알림톡 실패:", kakao.error);
 
     return NextResponse.json(
       { message: "Practice application submitted successfully", data },
